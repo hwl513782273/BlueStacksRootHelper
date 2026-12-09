@@ -45,6 +45,7 @@
 - **引导镜像就地打补丁**：解包 `initrd_hvf.img` → 注入 magisk 四件套与 `magisk.rc` → 改写 `stage2.sh` → 重新打包 → 解包产物二次校验后才写回，任一项不过就中止且不动原文件。
 - **多开实例统一处理**：自动读取 `bluestacks.conf` 里所有实例的 ADB 端口，把 33 KB 的 stub 占位壳换成完整版管理器；也可以手填一个 ADB 地址只操作那一个。
 - **顺手装你自己的 APK**：任意 APK 拖进面板即 `adb install -r`，安装前会等系统真正启动完成（`boot_completed` + 包管理服务就绪），失败原因翻译成人话。
+- **更新弹窗屏蔽**：改写云端地址与版本号（伪装为 `5.21.999.9999`）让升级检查必然失败，不再弹「有可用更新」；自带备份管理，随时一键还原。
 - **原生离线工具**：SwiftUI 编写、universal 二进制、内置 adb 与管理器 APK，除「版本下载」会打开浏览器外全程不联网。
 
 > **平台说明 Platform Note：本工具为 macOS 原生应用（SwiftUI + AppKit，打包为 `.app` / `.dmg`），暂无 Windows / Linux 版本。**
@@ -71,12 +72,12 @@
 
 ### macOS 版本选择
 
-- **Apple Silicon（M1 及更新）— 推荐**：下载 `12-BlueStacksRootHelper-1.9-universal.dmg`（universal 二进制，同时兼容 Intel）。
+- **Apple Silicon（M1 及更新）— 推荐**：下载 `12-BlueStacksRootHelper-2.1-universal.dmg`（universal 二进制，同时兼容 Intel）。
 - BlueStacks Air 本身**只支持 Apple Silicon**，Intel Mac 无法运行该模拟器；DMG 仍提供 x86_64 切片仅为完整性。
 
 > 各档 DMG 均为 ad-hoc 签名、**未公证（notarized）**，首次打开请右键「打开」放行 Gatekeeper；本工具会修改 BlueStacks.app 内部文件，BlueStacks 升级后需重新打补丁。各档均由同一套源码构建，源码零改动。
 
-> 仓库「发行版 / Releases」的命名格式为：`支持最低版本-软件英文名-版本-架构`（如 `12-BlueStacksRootHelper-1.9-universal.dmg`）。第一段数字为该包实际支持的最低 macOS 版本号。
+> 仓库「发行版 / Releases」的命名格式为：`支持最低版本-软件英文名-版本-架构`（如 `12-BlueStacksRootHelper-2.1-universal.dmg`）。第一段数字为该包实际支持的最低 macOS 版本号。
 
 ### 支持的功能
 
@@ -88,6 +89,7 @@
 | 应用安装 | Magisk 管理器 | 自动识别 33 KB 的 stub 占位壳并替换成 Kitsune Mask 完整版（v27.2-kitsune-4） |
 | 应用安装 | 任意 APK | 手动选文件 `adb install -r`，支持多实例批量，失败原因给出可读提示 |
 | 辅助 | 共享文件夹 | 直接打开宿主机 `Engine/UserData/SharedFolder`，并列出 BlueStacks 自带的两个入口 |
+| 辅助 | 更新弹窗屏蔽 | 改写云端地址到本机无效端口 + 伪装版本号，附带备份列表、单条还原、打开备份目录 |
 | 辅助 | 版本下载 | 内置 25 个历史版本的官方 CDN 直链，可检测可用性并复制 |
 
 ### 差异化亮点
@@ -97,12 +99,14 @@
 - 🗂 **真多开支持**：按 `bluestacks.conf` 里的实例逐个处理，不是只认第一个端口。
 - 🛡 **写入前先自证**：补丁产物先解包复核三项再写回，校验不过就中止，绝不留下半成品镜像。
 - 🧩 **不用装 Homebrew 依赖**：adb 与管理器 APK 已内置，双击即用。
+- 🔕 **不再被更新弹窗打扰**：只改本机明文配置，不动 BlueStacks 任何文件，附带备份可随时还原。
 - 📴 **隐私友好**：除主动打开浏览器下载外不发起任何网络请求。
 
 ### 已知限制
 
 - **首次必须授权**：写入 `/Applications/BlueStacks.app` 会触发 macOS「App 管理」授权，`sudo` 也绕不过；ad-hoc 签名每次重新编译指纹会变，升级版本后需重新授权一次。
 - **「修复运行环境」会让整个 BlueStacks 退出**（不是只重启某个实例），多开时只能逐个做：做完一个启动下一个，再点「继续修复下一个」。
+- **启用更新屏蔽会连带停用商店与云同步**：被改写的那个云端地址同时用于商店登录和云同步，屏蔽后这些功能一并失效，随时可在面板里「恢复原状」。
 - **仅实测一个版本**：当前只在 BlueStacks Air `5.21.745.7536` 上完整验证过；补丁依赖 `boot/stage2.sh` 结构，其他版本会先做结构校验，异常则中止不修改任何文件。
 
 ## English
@@ -114,6 +118,7 @@
 - **In-place boot image patching**: unpack `initrd_hvf.img`, inject the Magisk binaries and `magisk.rc`, rewrite `stage2.sh`, repack, then unpack the result and re-verify before writing back; any failed check aborts without touching the original.
 - **Real multi-instance support**: reads every instance's ADB port from `bluestacks.conf` and replaces the 33 KB stub with the full manager APK; you can also pin a single ADB address.
 - **Install your own APKs**: pick any APK and it runs `adb install -r` after the system is genuinely booted (`boot_completed` plus a working package service), with failures translated into plain language.
+- **Update-prompt blocking**: rewrites the cloud endpoint and fakes the version string (`5.21.999.9999`) so the update check always fails and the "update available" popup never appears, with built-in backups you can restore anytime.
 - **Native and offline**: SwiftUI, universal binary, bundled adb and manager APK; no network calls except the explicit "Version download" link that opens your browser.
 
 > **Platform Note: this is a native macOS app (SwiftUI + AppKit, packaged as `.app` / `.dmg`). There is no Windows / Linux build.**
@@ -140,12 +145,12 @@ Package the DMG (requires the built-in hdiutil):
 
 ### Choose a macOS build
 
-- **Apple Silicon (M1 and later) — Recommended**: download `12-BlueStacksRootHelper-1.9-universal.dmg` (universal binary, also runs on Intel).
+- **Apple Silicon (M1 and later) — Recommended**: download `12-BlueStacksRootHelper-2.1-universal.dmg` (universal binary, also runs on Intel).
 - BlueStacks Air itself is **Apple Silicon only**, so Intel Macs cannot run the emulator; the x86_64 slice is shipped only for completeness.
 
 > All DMGs are ad-hoc signed and **not notarized**. Right-click → Open on first launch to pass Gatekeeper. The tool modifies files inside BlueStacks.app, so a BlueStacks update requires re-patching. All variants are built from the same source with zero modification.
 
-> Release naming format: `minimum-macOS-version-AppName-version-arch` (e.g. `12-BlueStacksRootHelper-1.9-universal.dmg`).
+> Release naming format: `minimum-macOS-version-AppName-version-arch` (e.g. `12-BlueStacksRootHelper-2.1-universal.dmg`).
 
 ### Supported features
 
@@ -157,6 +162,7 @@ Package the DMG (requires the built-in hdiutil):
 | Apps | Magisk manager | Detects the 33 KB stub shell and replaces it with the full Kitsune Mask build (v27.2-kitsune-4) |
 | Apps | Any APK | Manual `adb install -r` across instances, with readable failure reasons |
 | Utilities | Shared folder | Opens the host `Engine/UserData/SharedFolder` and lists BlueStacks' own two entry points |
+| Utilities | Update-prompt blocking | Points the cloud endpoint at a dead local port and fakes the version string, with backup list, per-entry restore and open-backup-folder |
 | Utilities | Version download | 25 historical builds with official CDN direct links, availability check and copy |
 
 ### Why this tool
@@ -166,12 +172,14 @@ Package the DMG (requires the built-in hdiutil):
 - 🗂 **True multi-instance**: works through each instance listed in `bluestacks.conf` instead of only the first port.
 - 🛡 **Proves itself before writing**: the patched image is re-verified three ways before touching the original.
 - 🧩 **No Homebrew prerequisites**: adb and the manager APK are bundled; double-click and go.
+- 🔕 **No more update popups**: edits only the local plain-text config, never BlueStacks' own files, and every change is backed up for easy restore.
 - 📴 **Privacy friendly**: no network requests except the browser link you explicitly click.
 
 ### Known limitations
 
 - **One-time authorization required**: writing inside `/Applications/BlueStacks.app` triggers macOS App Management permission, which `sudo` cannot bypass; the ad-hoc signature changes on every rebuild, so each upgrade asks once more.
 - **"Fix runtime environment" quits all of BlueStacks**, not just one instance; with multiple instances you finish them one by one and press "continue" for the next.
+- **Blocking updates also disables the store and cloud sync**: the rewritten endpoint is shared by store sign-in and cloud sync, so those stop working while blocking is on; restore anytime from the panel.
 - **Verified on a single version**: fully tested on BlueStacks Air `5.21.745.7536` only. Patching depends on the `boot/stage2.sh` layout, so other versions are structure-checked first and aborted safely on mismatch.
 
 ## 隐私与安全 / Privacy and security

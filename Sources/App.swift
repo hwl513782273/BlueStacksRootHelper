@@ -23,6 +23,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Engine.shared.mtApkPath = mt
         }
 
+        // 自动化验收通道：testShowShield=1 启动即打开更新屏蔽面板
+        if UserDefaults.standard.bool(forKey: "testShowShield") {
+            UserDefaults.standard.removeObject(forKey: "testShowShield")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                ShieldWindow.show()
+            }
+        }
+
         // 自动化验收通道：testShowReleases=1 启动即打开版本下载窗口
         if UserDefaults.standard.bool(forKey: "testShowReleases") {
             UserDefaults.standard.removeObject(forKey: "testShowReleases")

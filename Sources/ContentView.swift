@@ -10,6 +10,11 @@ struct ContentView: View {
     @State private var showAbout = false
 
     // 四个步骤的固定标题与副标题
+    /// 版本号（显示在标题后面）
+    private var appVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+    }
+
     private let stepTitles = ["检查环境", "启用 Root 权限开关", "给引导镜像打补丁", "安装 Kitsune Mask 与 MT 管理器", "修复运行环境"]
     private let stepHints = [
         "确认 BlueStacks 版本、运行状态、镜像是否已处理",
@@ -43,8 +48,20 @@ struct ContentView: View {
                 .resizable()
                 .frame(width: 46, height: 46)
             VStack(alignment: .leading, spacing: 3) {
-                Text("BlueStacks Root 助手")
-                    .font(.system(size: 17, weight: .semibold))
+                // 用垂直居中对齐：firstTextBaseline 会让带内边距的标签整体偏低
+                HStack(alignment: .center, spacing: 6) {
+                    Text("BlueStacks Root 助手")
+                        .font(.system(size: 17, weight: .semibold))
+                    Text(appVersion)
+                        .font(.system(size: 11.5, weight: .medium, design: .monospaced))
+                        .foregroundColor(.secondary)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(
+                            RoundedRectangle(cornerRadius: 4)
+                                .fill(Color.secondary.opacity(0.12))
+                        )
+                }
                 Text("给 BlueStacks Air 开启 root，并装好 Kitsune Mask 与 MT 管理器")
                     .font(.system(size: 12))
                     .foregroundColor(.secondary)
@@ -100,7 +117,7 @@ struct ContentView: View {
             }
 
             HStack(spacing: 8) {
-                Text("机型设置")
+                Text("更新屏蔽")
                     .font(.system(size: 12))
                     .frame(width: 64, alignment: .leading)
                 Text(engine.cloudURLState)
@@ -108,12 +125,9 @@ struct ContentView: View {
                     .foregroundColor(engine.cloudURLState.hasPrefix("已屏蔽") ? .secondary : .primary)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Button("临时放开云接口") { engine.setCloudURL(enable: true) }
+                Button("打开面板…") { ShieldWindow.show() }
                     .disabled(engine.busy)
-                    .help("把 BlueStacks 云接口改回官方地址并重启，用来在「模拟设备」里拉取机型列表")
-                Button("恢复屏蔽") { engine.setCloudURL(enable: false) }
-                    .disabled(engine.busy)
-                    .help("把云接口改回 127.0.0.1:9，恢复屏蔽")
+                    .help("更新弹窗屏蔽：启用/放开/还原、备份管理、说明")
             }
 
             HStack(spacing: 8) {
