@@ -1,0 +1,15 @@
+# 构建产物（不入库，走 Release 附件）
+build/
+*.dmg
+*.pkg
+
+# 中间产物
+*.iconset/
+icon-1024.png
+
+# 第三方二进制（体积大且非本仓库源码，构建前按 DEVELOPMENT.md 说明放入）
+Resources/bin/adb
+Resources/payload/magisk.apk
+
+# 系统垃圾
+.DS_Store
